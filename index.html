@@ -70,6 +70,10 @@
 WA 0800-0000-0000</textarea>
       <label>Nama pelanggan</label>
       <input id="cust-name" value="Pelanggan Contoh">
+      <label>Nomor WA pelanggan</label>
+      <input id="cust-wa" inputmode="tel" placeholder="Contoh: 081234567890">
+      <label>Username Telegram pelanggan</label>
+      <input id="cust-telegram" placeholder="Contoh: @username">
       <div class="row2">
         <div><label>Nomor invoice</label><input id="inv-no" value="INV-001"></div>
         <div><label>Tanggal</label><input id="inv-date" type="date"></div>
@@ -95,6 +99,8 @@ WA 0800-0000-0000</textarea>
       <div class="actions">
         <button class="btn-print" id="btn-print" type="button">Cetak / Simpan PDF</button>
         <button class="btn-clear" id="btn-clear" type="button">Kosongkan Contoh</button>
+        <button class="btn-print" id="btn-wa" type="button">Kirim ke WA Pelanggan</button>
+        <button class="btn-print" id="btn-telegram" type="button">Kirim ke Telegram Pelanggan</button>
       </div>
     </section>
 
@@ -216,7 +222,7 @@ document.getElementById("btn-print").addEventListener("click", function(){
 });
 document.getElementById("btn-clear").addEventListener("click", function(){
   contoh = false;
-  ["biz-name","biz-contact","cust-name","inv-no","payment","notes"].forEach(function(id){
+  ["biz-name","biz-contact","cust-name","cust-wa","cust-telegram","inv-no","payment","notes"].forEach(function(id){
     document.getElementById(id).value = "";
   });
   ["discount","tax","shipping"].forEach(function(id){
@@ -226,6 +232,50 @@ document.getElementById("btn-clear").addEventListener("click", function(){
   addItem("", 1, 0);
   render();
 });
+
+function invoiceText(){
+  var lines=[];
+  lines.push("INVOICE " + (document.getElementById("inv-no").value.trim()||"-"));
+  lines.push(document.getElementById("biz-name").value.trim());
+  lines.push("Untuk: " + document.getElementById("cust-name").value.trim());
+  lines.push("Tanggal: " + fmtDate(document.getElementById("inv-date").value));
+  lines.push("Jatuh tempo: " + fmtDate(document.getElementById("inv-due").value));
+  lines.push("");
+  var subtotal=0;
+  itemsEl.querySelectorAll(".item").forEach(function(el){
+    var name=el.querySelector(".i-name").value.trim()||"-";
+    var qty=num(el.querySelector(".i-qty").value);
+    var price=num(el.querySelector(".i-price").value);
+    subtotal+=qty*price;
+    lines.push("- "+name+" x"+qty+" = "+rupiah(qty*price));
+  });
+  var discountPct=Math.min(100,num(document.getElementById("discount").value));
+  var taxPct=num(document.getElementById("tax").value);
+  var shipping=num(document.getElementById("shipping").value);
+  var taxable=subtotal-(subtotal*discountPct/100);
+  var total=taxable+(taxable*taxPct/100)+shipping;
+  lines.push("");
+  lines.push("Total: "+rupiah(total));
+  var payment=document.getElementById("payment").value.trim();
+  if(payment) lines.push("Pembayaran: "+payment);
+  var notes=document.getElementById("notes").value.trim();
+  if(notes) lines.push(notes);
+  return lines.join("\n");
+}
+document.getElementById("btn-wa").addEventListener("click", function(){
+  var phone=document.getElementById("cust-wa").value.replace(/\D/g,"");
+  if(phone.startsWith("0")) phone="62"+phone.slice(1);
+  if(!phone){ alert("Isi nomor WA pelanggan dulu."); return; }
+  window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(invoiceText()), "_blank");
+});
+document.getElementById("btn-telegram").addEventListener("click", function(){
+  var user=document.getElementById("cust-telegram").value.trim().replace(/^@/,"").replace(/\s/g,"");
+  if(!user){ alert("Isi username Telegram pelanggan dulu."); return; }
+  window.open("https://t.me/"+encodeURIComponent(user), "_blank");
+  alert("Chat Telegram pelanggan dibuka. Tempel teks invoice yang sudah disalin.");
+  if(navigator.clipboard) navigator.clipboard.writeText(invoiceText());
+});
+
 document.addEventListener("input", render);
 
 var today = new Date();
