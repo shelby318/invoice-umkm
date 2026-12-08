@@ -68,6 +68,15 @@
       <label>Alamat / kontak usaha</label>
       <textarea id="biz-contact">Jl. Contoh Raya No. 1, Kota Contoh
 WA 0800-0000-0000</textarea>
+      <label>Sumber pelanggan</label>
+      <select id="cust-source">
+        <option value="manual">Input manual (pelanggan baru)</option>
+        <option value="contact">Dari kontak (pelanggan lama)</option>
+      </select>
+      <div id="cust-contact-wrap" style="display:none">
+        <label>Pilih kontak pelanggan</label>
+        <select id="cust-contact"><option value="">Belum ada kontak tersimpan</option></select>
+      </div>
       <label>Nama pelanggan</label>
       <input id="cust-name" value="Pelanggan Contoh">
       <label>Nomor WA pelanggan</label>
@@ -99,6 +108,7 @@ WA 0800-0000-0000</textarea>
       <div class="actions">
         <button class="btn-print" id="btn-print" type="button">Cetak / Simpan PDF</button>
         <button class="btn-clear" id="btn-clear" type="button">Kosongkan Contoh</button>
+        <button class="btn-clear" id="btn-save-contact" type="button">Simpan ke Kontak Pelanggan</button>
         <button class="btn-print" id="btn-wa" type="button">Kirim ke WA Pelanggan</button>
         <button class="btn-print" id="btn-telegram" type="button">Kirim ke Telegram Pelanggan</button>
       </div>
@@ -275,6 +285,43 @@ document.getElementById("btn-telegram").addEventListener("click", function(){
   alert("Chat Telegram pelanggan dibuka. Tempel teks invoice yang sudah disalin.");
   if(navigator.clipboard) navigator.clipboard.writeText(invoiceText());
 });
+
+
+function loadContacts(){
+  try{return JSON.parse(localStorage.getItem("invoice_umkm_contacts")||"[]");}catch(e){return[];}
+}
+function renderContacts(){
+  var sel=document.getElementById("cust-contact");
+  var contacts=loadContacts();
+  sel.innerHTML=contacts.length?"":"<option value=''>Belum ada kontak tersimpan</option>";
+  contacts.forEach(function(c,i){
+    var o=document.createElement("option"); o.value=i; o.textContent=c.name+(c.wa?" - "+c.wa:"")+(c.telegram?" - @"+c.telegram:""); sel.appendChild(o);
+  });
+}
+document.getElementById("cust-source").addEventListener("change",function(){
+  document.getElementById("cust-contact-wrap").style.display=this.value==="contact"?"":"none";
+  renderContacts();
+});
+document.getElementById("cust-contact").addEventListener("change",function(){
+  var c=loadContacts()[Number(this.value)]; if(!c)return;
+  document.getElementById("cust-name").value=c.name||"";
+  document.getElementById("cust-wa").value=c.wa||"";
+  document.getElementById("cust-telegram").value=c.telegram?"@"+c.telegram:"";
+  render();
+});
+document.getElementById("btn-save-contact").addEventListener("click",function(){
+  var name=document.getElementById("cust-name").value.trim();
+  if(!name){alert("Isi nama pelanggan dulu.");return;}
+  var contacts=loadContacts();
+  var wa=document.getElementById("cust-wa").value.trim();
+  var telegram=document.getElementById("cust-telegram").value.trim().replace(/^@/,"");
+  var idx=contacts.findIndex(function(c){return c.name.toLowerCase()===name.toLowerCase();});
+  var data={name:name,wa:wa,telegram:telegram};
+  if(idx>=0)contacts[idx]=data;else contacts.push(data);
+  localStorage.setItem("invoice_umkm_contacts",JSON.stringify(contacts));
+  renderContacts(); alert("Kontak pelanggan tersimpan.");
+});
+renderContacts();
 
 document.addEventListener("input", render);
 
