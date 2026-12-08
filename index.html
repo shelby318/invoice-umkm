@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generator Invoice UMKM</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f1f5f9;color:#0f172a}
+  .wrap{max-width:1100px;margin:0 auto;padding:16px}
+  header h1{font-size:22px;margin:4px 0}
+  header p{margin:0 0 14px;color:#475569;font-size:13px}
+  .grid{display:grid;grid-template-columns:1fr;gap:16px}
+  @media(min-width:900px){.grid{grid-template-columns:1fr 1fr;align-items:start}}
+  .card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+  .card h2{font-size:15px;margin:0 0 12px}
+  label{display:block;font-size:12px;font-weight:600;color:#334155;margin:10px 0 4px}
+  input,textarea{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;background:#fff;color:#0f172a}
+  textarea{resize:vertical;min-height:56px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .item{border:1px solid #e2e8f0;border-radius:12px;padding:10px;margin-bottom:10px;background:#f8fafc}
+  .item .row2{grid-template-columns:1fr 1fr auto;align-items:end}
+  button{border:0;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:700;cursor:pointer}
+  .btn-add{background:#e0f2fe;color:#075985;width:100%}
+  .btn-del{background:#fee2e2;color:#b91c1c;padding:10px 12px}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+  .btn-print{background:#059669;color:#fff}
+  .btn-clear{background:#fff;color:#b91c1c;border:1px solid #fecaca}
+  .badge{display:inline-block;background:#fef3c7;color:#92400e;border:1px solid #fde68a;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px}
+  /* Invoice preview */
+  #invoice{background:#fff;color:#111827;padding:28px 24px;border-radius:8px}
+  #invoice .inv-head{display:flex;justify-content:space-between;gap:16px;border-bottom:3px solid #059669;padding-bottom:14px}
+  #invoice h2{margin:0;font-size:24px;letter-spacing:1px}
+  #invoice .biz{font-size:13px;color:#374151;white-space:pre-line}
+  #invoice .meta{font-size:13px;text-align:right;white-space:pre-line}
+  #invoice .to{margin:16px 0;font-size:13px}
+  #invoice table{width:100%;border-collapse:collapse;font-size:13px}
+  #invoice th{background:#ecfdf5;text-align:left;padding:8px;border-bottom:2px solid #059669}
+  #invoice td{padding:8px;border-bottom:1px solid #e5e7eb;vertical-align:top}
+  #invoice .num{text-align:right;white-space:nowrap}
+  #invoice .totals{margin-left:auto;width:min(300px,100%);font-size:13px;margin-top:12px}
+  #invoice .totals div{display:flex;justify-content:space-between;padding:4px 0}
+  #invoice .grand{font-size:16px;font-weight:800;border-top:2px solid #059669;margin-top:6px;padding-top:8px}
+  #invoice .foot{margin-top:20px;font-size:13px;color:#374151;white-space:pre-line}
+  @media print{
+    body{background:#fff}
+    .no-print{display:none!important}
+    .wrap{max-width:none;padding:0}
+    .grid{display:block}
+    .card{border:0;box-shadow:none;padding:0}
+    #invoice{padding:0}
+    @page{size:A4;margin:15mm}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="no-print">
+    <h1>Generator Invoice UMKM</h1>
+    <p>Buat tagihan usaha dari HP. Semua diproses di perangkat ini, tanpa server. <span class="badge" id="contoh-badge">Data contoh fiktif</span></p>
+  </header>
+
+  <div class="grid">
+    <section class="card no-print">
+      <h2>Isi Invoice</h2>
+      <label>Nama usaha</label>
+      <input id="biz-name" value="Toko Contoh Sejahtera">
+      <label>Alamat / kontak usaha</label>
+      <textarea id="biz-contact">Jl. Contoh Raya No. 1, Kota Contoh
+WA 0800-0000-0000</textarea>
+      <label>Nama pelanggan</label>
+      <input id="cust-name" value="Pelanggan Contoh">
+      <div class="row2">
+        <div><label>Nomor invoice</label><input id="inv-no" value="INV-001"></div>
+        <div><label>Tanggal</label><input id="inv-date" type="date"></div>
+      </div>
+      <label>Jatuh tempo</label>
+      <input id="inv-due" type="date">
+
+      <h2 style="margin-top:20px">Barang / Jasa</h2>
+      <div id="items"></div>
+      <button class="btn-add" id="btn-add" type="button">+ Tambah Barang/Jasa</button>
+
+      <div class="row2">
+        <div><label>Diskon (%)</label><input id="discount" type="number" min="0" max="100" step="any" value="0"></div>
+        <div><label>Pajak (%)</label><input id="tax" type="number" min="0" step="any" value="0"></div>
+      </div>
+      <label>Ongkir (Rp)</label>
+      <input id="shipping" type="number" min="0" step="any" value="0">
+      <label>Metode pembayaran</label>
+      <textarea id="payment">Transfer bank / tunai. Konfirmasi setelah pembayaran.</textarea>
+      <label>Catatan</label>
+      <textarea id="notes">Terima kasih atas kepercayaan Anda.</textarea>
+
+      <div class="actions">
+        <button class="btn-print" id="btn-print" type="button">Cetak / Simpan PDF</button>
+        <button class="btn-clear" id="btn-clear" type="button">Kosongkan Contoh</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div id="invoice">
+        <div class="inv-head">
+          <div>
+            <h2>INVOICE</h2>
+            <div class="biz" id="p-biz"></div>
+          </div>
+          <div class="meta" id="p-meta"></div>
+        </div>
+        <div class="to" id="p-to"></div>
+        <table>
+          <thead><tr><th>Barang/Jasa</th><th class="num">Jumlah</th><th class="num">Harga</th><th class="num">Subtotal</th></tr></thead>
+          <tbody id="p-items"></tbody>
+        </table>
+        <div class="totals" id="p-totals"></div>
+        <div class="foot" id="p-foot"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+"use strict";
+var itemsEl = document.getElementById("items");
+var contoh = true;
+
+function rupiah(n){
+  return "Rp" + Math.round(n).toLocaleString("id-ID");
+}
+function num(v){
+  var n = parseFloat(String(v).replace(",", "."));
+  return isNaN(n) || n < 0 ? 0 : n;
+}
+function esc(s){
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function fmtDate(v){
+  if(!v) return "-";
+  var d = new Date(v + "T00:00:00");
+  return isNaN(d) ? v : d.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
+}
+function addItem(name, qty, price){
+  var div = document.createElement("div");
+  div.className = "item";
+  div.innerHTML =
+    '<label>Nama barang/jasa</label><input class="i-name">' +
+    '<div class="row2">' +
+      '<div><label>Jumlah</label><input class="i-qty" type="number" min="0" step="any"></div>' +
+      '<div><label>Harga (Rp)</label><input class="i-price" type="number" min="0" step="any"></div>' +
+      '<button class="btn-del" type="button" aria-label="Hapus item">Hapus</button>' +
+    '</div>';
+  div.querySelector(".i-name").value = name || "";
+  div.querySelector(".i-qty").value = qty == null ? 1 : qty;
+  div.querySelector(".i-price").value = price == null ? 0 : price;
+  div.querySelector(".btn-del").addEventListener("click", function(){
+    div.remove();
+    render();
+  });
+  itemsEl.appendChild(div);
+}
+function render(){
+  var bizName = document.getElementById("biz-name").value.trim();
+  var bizContact = document.getElementById("biz-contact").value.trim();
+  document.getElementById("p-biz").textContent = bizName + (bizContact ? "\n" + bizContact : "");
+  document.getElementById("p-meta").textContent =
+    "No: " + (document.getElementById("inv-no").value.trim() || "-") +
+    "\nTanggal: " + fmtDate(document.getElementById("inv-date").value) +
+    "\nJatuh tempo: " + fmtDate(document.getElementById("inv-due").value);
+  document.getElementById("p-to").innerHTML =
+    "<strong>Tagihan untuk:</strong><br>" + esc(document.getElementById("cust-name").value.trim() || "-");
+
+  var rows = "", subtotal = 0;
+  var itemEls = itemsEl.querySelectorAll(".item");
+  itemEls.forEach(function(el){
+    var name = el.querySelector(".i-name").value.trim();
+    var qty = num(el.querySelector(".i-qty").value);
+    var price = num(el.querySelector(".i-price").value);
+    var line = qty * price;
+    subtotal += line;
+    rows += "<tr><td>" + esc(name || "-") + "</td><td class='num'>" + qty.toLocaleString("id-ID") +
+      "</td><td class='num'>" + rupiah(price) + "</td><td class='num'>" + rupiah(line) + "</td></tr>";
+  });
+  if(!rows) rows = "<tr><td colspan='4'>Belum ada barang/jasa.</td></tr>";
+  document.getElementById("p-items").innerHTML = rows;
+
+  var discountPct = Math.min(100, num(document.getElementById("discount").value));
+  var taxPct = num(document.getElementById("tax").value);
+  var shipping = num(document.getElementById("shipping").value);
+  var discount = subtotal * discountPct / 100;
+  var taxable = subtotal - discount;
+  var tax = taxable * taxPct / 100;
+  var total = taxable + tax + shipping;
+
+  var t = "<div><span>Subtotal</span><span>" + rupiah(subtotal) + "</span></div>";
+  if(discount > 0) t += "<div><span>Diskon " + discountPct + "%</span><span>-" + rupiah(discount) + "</span></div>";
+  if(tax > 0) t += "<div><span>Pajak " + taxPct + "%</span><span>" + rupiah(tax) + "</span></div>";
+  if(shipping > 0) t += "<div><span>Ongkir</span><span>" + rupiah(shipping) + "</span></div>";
+  t += "<div class='grand'><span>Total</span><span>" + rupiah(total) + "</span></div>";
+  document.getElementById("p-totals").innerHTML = t;
+
+  var payment = document.getElementById("payment").value.trim();
+  var notes = document.getElementById("notes").value.trim();
+  document.getElementById("p-foot").textContent =
+    (payment ? "Pembayaran:\n" + payment : "") +
+    (payment && notes ? "\n\n" : "") +
+    (notes ? "Catatan:\n" + notes : "");
+  document.getElementById("contoh-badge").style.display = contoh ? "" : "none";
+}
+
+document.getElementById("btn-add").addEventListener("click", function(){
+  addItem("", 1, 0);
+  render();
+});
+document.getElementById("btn-print").addEventListener("click", function(){
+  window.print();
+});
+document.getElementById("btn-clear").addEventListener("click", function(){
+  contoh = false;
+  ["biz-name","biz-contact","cust-name","inv-no","payment","notes"].forEach(function(id){
+    document.getElementById(id).value = "";
+  });
+  ["discount","tax","shipping"].forEach(function(id){
+    document.getElementById(id).value = 0;
+  });
+  itemsEl.innerHTML = "";
+  addItem("", 1, 0);
+  render();
+});
+document.addEventListener("input", render);
+
+var today = new Date();
+var iso = today.toISOString().slice(0,10);
+document.getElementById("inv-date").value = iso;
+var due = new Date(today.getTime() + 7*24*60*60*1000);
+document.getElementById("inv-due").value = due.toISOString().slice(0,10);
+
+addItem("Produk contoh", 2, 50000);
+addItem("Jasa contoh", 1, 75000);
+render();
+</script>
+</body>
+</html>
